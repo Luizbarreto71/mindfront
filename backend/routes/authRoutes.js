@@ -6,5 +6,6 @@ const auth = require('../controllers/authController');
 router.post('/register', auth.register);
 router.post('/login', auth.login);
 router.post('/confirmar-pagamento', auth.confirmarPagamento);
+router.post('/criar-pagamento',autoController.criarPagamento);
 
 module.exports = router;

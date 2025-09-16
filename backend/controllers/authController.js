@@ -1,49 +1,37 @@
 // controllers/authController.js
-const db = require('../db');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+const { MercadoPagoConfig, Preference } = require('mercadopago');
 
-exports.register = (req, res) => {
-  const { nome, email, senha } = req.body;
-  const hash = bcrypt.hashSync(senha, 10);
+const client = new MercadoPagoConfig({ accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN });
 
-  db.query("INSERT INTO usuarios (nome, email, senha) VALUES (?, ?, ?)", [nome, email, hash], (err) => {
-    if (err) return res.status(500).json({ error: err });
-    res.json({ msg: "Usuário cadastrado!" });
-  });
-};
+exports.criarPagamento = async (req, res) => {
+  const { userId, email } = req.body;
 
-exports.login = (req, res) => {
-  const { email, senha } = req.body;
-
-  db.query("SELECT * FROM usuarios WHERE email = ?", [email], (err, results) => {
-    if (err || results.length === 0) return res.status(401).json({ msg: "Usuário não encontrado" });
-
-    const user = results[0];
-
-    if (!bcrypt.compareSync(senha, user.senha)) {
-      return res.status(401).json({ msg: "Senha incorreta" });
-    }
-
-    const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '1d' });
-
-    res.json({
-      token,
-      user: {
-        id: user.id,
-        nome: user.nome,
-        email: user.email,
-        pago: user.pago
-      }
+  try {
+    const preference = await new Preference(client).create({
+      items: [
+        {
+          title: 'Acesso Premium MindKids',
+          quantity: 1,
+          unit_price: 19.90,
+          currency_id: 'BRL'
+        }
+      ],
+      payer: {
+        email: email
+      },
+      external_reference: userId.toString(),
+      back_urls: {
+        success: `${process.env.FRONTEND_URL}/pagamento/sucesso`,
+        failure: `${process.env.FRONTEND_URL}/pagamento/erro`,
+        pending: `${process.env.FRONTEND_URL}/pagamento/pendente`
+      },
+      auto_return: 'approved',
+      notification_url: `${process.env.BACKEND_URL}/api/pagamentos/webhook`
     });
-  });
-};
 
-exports.confirmarPagamento = (req, res) => {
-  const { email } = req.body;
-
-  db.query("UPDATE usuarios SET pago = 1 WHERE email = ?", [email], (err) => {
-    if (err) return res.status(500).json({ msg: "Erro ao confirmar pagamento" });
-    res.json({ msg: "Pagamento confirmado!" });
-  });
+    res.status(200).json({ init_point: preference.init_point });
+  } catch (error) {
+    console.error("Erro ao criar pagamento:", error);
+    res.status(500).json({ erro: "Erro ao criar pagamento" });
+  }
 };

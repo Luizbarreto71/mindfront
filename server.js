@@ -9,7 +9,7 @@ const app = express();
 
 // Configuração do CORS para permitir apenas o front-end
 app.use(cors({
-  origin: 'http://localhost:5173', // endereço do seu front-end
+  origin: 'https://mindkidss.com', // endereço do seu front-end
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   credentials: true // caso precise enviar cookies no futuro
 }));

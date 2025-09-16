@@ -5,14 +5,35 @@ import { useAuth } from '../hooks/useAuth';
 export default function Pricing() {
   const { user } = useAuth();
 
-  const handlePurchase = () => {
-    if (user) {
-      // Redireciona diretamente para o link do Mercado Pago
-      window.location.href = 'https://mpago.li/2JzDceu';
-    } else {
-      window.location.href = '/login';
+  const handlePurchase = async () => {
+  if (user) {
+    try {
+      const response = await fetch('https://31.97.241.232.com/api/pagamentos/criar', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          email: user.email
+        })
+      });
+
+      const data = await response.json();
+
+      if (data && data.init_point) {
+        window.location.href = data.init_point; // Redireciona pro link dinâmico gerado
+      } else {
+        alert('Erro ao gerar link de pagamento');
+      }
+    } catch (error) {
+      console.error('Erro ao criar pagamento:', error);
+      alert('Erro ao iniciar pagamento');
     }
-  };
+  } else {
+    window.location.href = '/login';
+  }
+};
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-400 via-purple-500 to-pink-400 py-12 px-4">
